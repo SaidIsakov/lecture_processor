@@ -2,7 +2,7 @@ from fastapi import HTTPException
 from langchain_core.output_parsers import StrOutputParser
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import PromptTemplate
-from fastapi import status
+from fastapi import status, File, UploadFile
 
 from app.settings import settings
 from app.schemas import FlashcardDeck
