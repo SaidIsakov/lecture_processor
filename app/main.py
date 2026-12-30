@@ -1,4 +1,5 @@
 from fastapi import FastAPI, UploadFile, File, Form
+from pathlib import Path
 
 from .services.ai_chat import invoke_llm, generate_flashcards
 from .schemas import Prompt, PromptResponse, FlashcardDeck, LectureRequest
@@ -39,7 +40,7 @@ async def generate_cards_from_file(
   answer = await generate_flashcards(
     cards_count=cards_count,
     subject=subject,
-    lecture_text=await read_file(uploaded_file=file)
+    lecture_text=await read_file(uploaded_file=file, filename_suffix=Path(file.filename).suffix.lower())
   )
 
   return answer

@@ -1,14 +1,18 @@
 from dataclasses import dataclass
+import io
 from pathlib import Path
 from fastapi import HTTPException, UploadFile, status
 from types import MappingProxyType
+from pypdf import PdfReader
+import asyncio
 
 
 @dataclass(frozen=True)
 class FormatConfig:
   formats = MappingProxyType({
     ".txt": ["application/octet-stream", "text/plain"],
-    ".md": ["multipart/form-data", "text/markdown"]
+    ".md": ["multipart/form-data", "text/markdown"],
+    ".pdf": ["application/pdf"]
   })
 
 def validate_file(file: UploadFile) -> None:
@@ -34,18 +38,21 @@ def validate_file(file: UploadFile) -> None:
       )
 
 
-async def read_file(uploaded_file: UploadFile):
+async def read_file(uploaded_file: UploadFile, filename_suffix: str):
   validate_file(uploaded_file)
-
   file = await uploaded_file.read()
 
-  try:
-    file = file.decode(encoding="utf-8")
-  except UnicodeDecodeError:
-    raise HTTPException(
-      status_code=status.HTTP_400_BAD_REQUEST,
-      detail="Error decoding file"
-      )
+  if filename_suffix.lower() == ".txt" or filename_suffix.lower() == ".md":
+    try:
+      file = file.decode(encoding="utf-8")
+    except UnicodeDecodeError:
+      raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Error decoding file"
+        )
+  else:
+    file = await asyncio.to_thread(read_pdf_file, file)
+
   file = file.strip()
   if len(file) < 50 or len(file) > 20000:
     raise HTTPException(
@@ -56,3 +63,17 @@ async def read_file(uploaded_file: UploadFile):
   return file
 
 
+
+def read_pdf_file(file):
+  txt_lecture = []
+  try:
+    file = PdfReader(io.BytesIO(file))
+    for page in file.pages:
+      txt_lecture.append(page.extract_text())
+  except:
+    raise HTTPException(
+      status_code=status.HTTP_400_BAD_REQUEST,
+      detail="Error decoding PDF file"
+    )
+
+  return "\n".join(txt_lecture)
