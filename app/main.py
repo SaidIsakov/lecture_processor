@@ -2,7 +2,7 @@ from fastapi import FastAPI, UploadFile, File, Form
 
 from .services.ai_chat import invoke_llm, generate_flashcards
 from .schemas import Prompt, PromptResponse, FlashcardDeck, LectureRequest
-from .services.processing_txt_file import read_txt_file
+from .services.file_parser import read_file
 
 
 app = FastAPI()
@@ -17,6 +17,9 @@ async def ask_ai(payload: Prompt):
 async def generate_cards(
   payload: LectureRequest,
 ):
+  """
+    Only JSON support
+  """
   answer = await generate_flashcards(
     payload.cards_count,
     payload.lecture_text,
@@ -36,7 +39,7 @@ async def generate_cards_from_file(
   answer = await generate_flashcards(
     cards_count=cards_count,
     subject=subject,
-    lecture_text=await read_txt_file(file=file)
+    lecture_text=await read_file(uploaded_file=file)
   )
 
   return answer
