@@ -31,3 +31,7 @@ class FlashcardDeck(BaseModel):
   )
 
 
+class LectureUploadResponse(BaseModel):
+  filename: str | None
+  subject: str | None
+  message: str
